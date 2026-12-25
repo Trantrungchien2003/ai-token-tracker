@@ -12,7 +12,7 @@ Số trong hình là số giả để chụp.
 
 ## Cài đặt
 
-1. Vào trang [Releases](https://github.com/Trantrungchien2003/ai-token-tracker/releases), tải file `token-ai-v1.vsix`.
+1. Tải file [token-ai-v1.vsix](https://github.com/Trantrungchien2003/ai-token-tracker/raw/main/releases/token-ai-v1.vsix).
 2. Mở Antigravity, bấm `Ctrl+Shift+X` để mở Extensions.
 3. Bấm dấu `…` ở góc trên của Extensions, chọn **Install from VSIX…** rồi chọn file vừa tải.
 
