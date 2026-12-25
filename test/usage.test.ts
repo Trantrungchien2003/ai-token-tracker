@@ -37,6 +37,7 @@ const snapshot = (usages: Usage[], options: Partial<SnapshotOptions> = {}) =>
     includeCacheReads: false,
     loading: false,
     states: { chatgpt: "missing", claude: "missing", gemini: "locked" },
+    plans: {},
     ...options,
   });
 

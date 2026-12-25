@@ -1,8 +1,8 @@
 {
   "name": "ai-token-meter",
   "displayName": "Token AI",
-  "description": "Xem token của ChatGPT (Codex), Claude và Gemini chạy lên xuống ngay trong thanh bên, ở mọi dự án.",
-  "version": "1.0.0",
+  "description": "Xem token của ChatGPT (Codex), Claude và Gemini chạy lên xuống và mỗi gói còn bao nhiêu phần trăm, ngay trong thanh bên, ở mọi dự án.",
+  "version": "1.1.0",
   "publisher": "local",
   "private": true,
   "license": "MIT",
@@ -67,13 +67,30 @@
         "category": "Token AI"
       },
       {
+        "command": "aiTokenMeter.refreshLimits",
+        "title": "Hỏi lại hạn mức còn lại",
+        "category": "Token AI",
+        "icon": "$(refresh)"
+      },
+      {
         "command": "aiTokenMeter.checkSources",
         "title": "Kiểm tra nguồn log",
         "category": "Token AI"
       }
     ],
     "menus": {
+      "commandPalette": [
+        {
+          "command": "aiTokenMeter.refreshLimits",
+          "when": "config.aiTokenMeter.askForLimits"
+        }
+      ],
       "view/title": [
+        {
+          "command": "aiTokenMeter.refreshLimits",
+          "when": "view =~ /^aiTokenMeter\\./ && config.aiTokenMeter.askForLimits",
+          "group": "navigation"
+        },
         {
           "command": "aiTokenMeter.checkSources",
           "when": "view =~ /^aiTokenMeter\\./",
@@ -84,6 +101,11 @@
     "configuration": {
       "title": "Token AI",
       "properties": {
+        "aiTokenMeter.askForLimits": {
+          "type": "boolean",
+          "default": true,
+          "description": "Hỏi chương trình Claude Code và lệnh agy trên máy này xem gói Claude và Gemini còn bao nhiêu phần trăm, nhiều nhất 5 phút một lần. Không gửi tin nhắn nào cho AI nên không tốn token. Của ChatGPT thì Codex đã ghi sẵn trong log."
+        },
         "aiTokenMeter.includeCacheReads": {
           "type": "boolean",
           "default": false,
@@ -92,7 +114,7 @@
         "aiTokenMeter.showInStatusBar": {
           "type": "boolean",
           "default": true,
-          "description": "Hiện tổng token của ba AI ở thanh trạng thái dưới cùng."
+          "description": "Hiện tổng token và phần trăm còn lại của ba AI ở thanh trạng thái dưới cùng."
         }
       }
     }

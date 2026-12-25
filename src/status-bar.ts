@@ -1,14 +1,12 @@
 import * as vscode from "vscode";
 
+import { COLUMN_GAP } from "./plan-bar.ts";
 import { formatExact, formatTokens } from "./usage/format.ts";
 import { PROVIDER_NAMES } from "./usage/labels.ts";
 import type { Snapshot } from "./usage/snapshot.ts";
 
 /** Just after the number of errors and warnings. */
 const PRIORITY = 45;
-
-/** Tables in an explanation have no space between their columns. */
-const COLUMN_GAP = "&nbsp;&nbsp;&nbsp;";
 
 /** The tokens of all assistants in one line at the bottom, where they stay visible whatever is open. */
 export class StatusBar implements vscode.Disposable {

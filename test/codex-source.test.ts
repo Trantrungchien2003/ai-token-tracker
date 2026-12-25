@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { codexSource, CodexParser } from "../src/sources/codex-source.ts";
+import { CodexLimits } from "../src/limits/codex-limits.ts";
+import { CodexParser, createCodexSource } from "../src/sources/codex-source.ts";
 import type { Usage } from "../src/usage/usage.ts";
 
 const TIME = Date.parse("2026-12-24T08:00:00.000Z");
@@ -38,7 +39,7 @@ const usageRecord = (later: number, id: string, total: Tokens, last: Tokens) =>
   });
 
 function parseAll(lines: string[]): Usage[] {
-  const parser = new CodexParser();
+  const parser = new CodexParser(new CodexLimits());
   return lines.flatMap((text) => parser.parse(Buffer.from(text)) ?? []);
 }
 
@@ -130,12 +131,31 @@ test("ignores text that only mentions a token count", () => {
   );
 });
 
+test("notes the limits of the plan, with or without usage", () => {
+  const limits = new CodexLimits();
+  const parser = new CodexParser(limits);
+  const window = (used_percent: number, window_minutes: number) => ({ used_percent, window_minutes, resets_at: TIME / 1000 + 60 });
+  const event = (later: number, used: number) =>
+    Buffer.from(line(later, "event_msg", { type: "token_count", info: null, rate_limits: { primary: window(used, 300) } }));
+  assert.equal(parser.parse(event(0, 10)), undefined);
+  assert.equal(limits.read(TIME).limits[0]?.percentLeft, 90);
+
+  // The history of the parent session was copied a week later, and says nothing about today.
+  const fork = new CodexParser(limits);
+  fork.parse(Buffer.from(line(5_000, "session_meta", { id: "f", forked_from_id: "s" })));
+  fork.parse(event(5_001, 99));
+  assert.equal(limits.read(TIME).limits[0]?.percentLeft, 90);
+  fork.parse(event(9_000, 30));
+  assert.deepEqual(limits.read(TIME), { limits: [{ minutes: 300, percentLeft: 70, resetsAt: TIME + 60_000 }], readAt: TIME + 9_000 });
+});
+
 test("never counts more cached tokens than input", () => {
   const [usage] = parseAll([tokenCount(0, [100, 400, 10], [100, 400, 10])]);
   assert.deepEqual(usage && [usage.input, usage.output, usage.cacheRead], [0, 10, 100]);
 });
 
 test("recognizes rollout files, archived or not", async () => {
+  const codexSource = createCodexSource(new CodexLimits());
   assert.ok(codexSource.isLog("rollout-2026-12-24T15-00-00-0199-abc.jsonl"));
   assert.ok(!codexSource.isLog("history.jsonl"));
   assert.ok(!codexSource.isLog("rollout-2026-12-24.json"));

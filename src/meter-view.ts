@@ -82,6 +82,11 @@ export class MeterView implements vscode.WebviewViewProvider {
     this.sendSnapshot();
   }
 
+  /** Shows in the meter that something is going on until it ends. */
+  async showProgress(task: Promise<void>): Promise<void> {
+    await vscode.window.withProgress({ location: { viewId: this.lastVisibleId } }, () => task);
+  }
+
   /** Opens the meter where somebody last saw it. */
   async show(): Promise<void> {
     await vscode.commands.executeCommand(`${this.lastVisibleId}.focus`);

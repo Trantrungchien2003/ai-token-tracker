@@ -5,6 +5,7 @@ import { RANGES, type Row, type Snapshot, type SourceState } from "../usage/snap
 import { PROVIDERS } from "../usage/usage.ts";
 import { drawChart, findIndex, firstIndex, formatPoint, type ChartOptions } from "./chart.ts";
 import { createElement, createSvg } from "./dom.ts";
+import { createLimitBars } from "./limit-bars.ts";
 import { createTables } from "./table.ts";
 
 interface PanelState {
@@ -18,7 +19,7 @@ declare function acquireVsCodeApi(): {
 };
 
 /** From this size on, one chart for all assistants takes the place of the small ones beside the names. */
-const TALL_HEIGHT = 220;
+const TALL_HEIGHT = 270;
 /** From this size on, for example in the panel at the bottom, the numbers go beside the chart. */
 const WIDE_WIDTH = 560;
 
@@ -71,8 +72,9 @@ const rowElements = PROVIDERS.map((provider) => {
   const total = createElement("span", "total");
   const change = createElement("span", "change");
   const state = createElement("span", "state");
-  root.append(name, spark, rate, total, change, state);
-  return { root, spark, rate, amount, unit, total, change, state };
+  const limits = createLimitBars();
+  root.append(name, spark, rate, total, change, state, limits.root);
+  return { root, spark, rate, amount, unit, total, change, state, limits };
 });
 type RowElements = (typeof rowElements)[number];
 
@@ -149,6 +151,7 @@ function renderData(current: Snapshot): void {
     if (!elements) return;
     elements.root.classList.toggle("without-log", row.state !== "ready");
     elements.state.textContent = row.state === "ready" ? "" : STATE_TEXTS[row.state];
+    elements.limits.update(row);
   });
   const hasTokens = readyRows.some(({ total, points }) => total > 0 || points.some((value) => value > 0));
   emptyText.hidden = !hasChart || hasTokens || current.loading;

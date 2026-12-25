@@ -1,3 +1,4 @@
+import { renewLimit, sortLimits, type Limit, type LimitProblem, type PlanReading } from "../limits/limit.ts";
 import { PROVIDERS, type Provider, type Usage } from "./usage.ts";
 
 export const RANGES = ["live", "hour", "today", "week"] as const;
@@ -14,6 +15,19 @@ const HOUR = 60 * MINUTE;
 /** "week" is today and the 6 days before it. */
 export const HISTORY_DAYS = 7;
 
+/** Limits that were read this long before the last response say too little about what is left. */
+const OUTDATED_MS = 15 * MINUTE;
+
+/** What is known about the plan of an assistant. */
+export interface Plan {
+  limits: Limit[];
+  /** When the limits were read. */
+  readAt?: number;
+  /** The assistant was used for a while since then. */
+  isOutdated: boolean;
+  problem?: LimitProblem;
+}
+
 export interface Row {
   provider: Provider;
   state: SourceState;
@@ -28,6 +42,10 @@ export interface Row {
   cacheRead: number;
   /** One number for each of the snapshot's `times`. */
   points: number[];
+  /** When the last response was finished, or 0. */
+  lastUsedAt: number;
+  /** Missing when the reader does not want to know. */
+  plan?: Plan;
 }
 
 /** The tokens of one stretch of the clock, such as an hour. */
@@ -62,6 +80,7 @@ export interface SnapshotOptions {
   includeCacheReads: boolean;
   loading: boolean;
   states: Record<Provider, SourceState>;
+  plans: Partial<Record<Provider, PlanReading>>;
 }
 
 /** Midnight in local time, `days` days after the day of `time`. */
@@ -134,7 +153,7 @@ function firstAtOrAfter(times: readonly number[], time: number): number {
 }
 
 export function buildSnapshot(usages: Iterable<Usage>, options: SnapshotOptions): Snapshot {
-  const { range, now, includeCacheReads, loading, states } = options;
+  const { range, now, includeCacheReads, loading, states, plans } = options;
   const { start, end, window, times, periodStarts } = getTimeline(range, now);
   const rows = PROVIDERS.map(
     (provider): Row => ({
@@ -147,6 +166,7 @@ export function buildSnapshot(usages: Iterable<Usage>, options: SnapshotOptions)
       output: 0,
       cacheRead: 0,
       points: times.map(() => 0),
+      lastUsedAt: 0,
     }),
   );
   const periods = periodStarts.map((time): Period => ({ start: time, tokens: rows.map(() => 0) }));
@@ -160,6 +180,7 @@ export function buildSnapshot(usages: Iterable<Usage>, options: SnapshotOptions)
     if (!row) continue;
     const tokens = countTokens(usage, includeCacheReads);
     row.state = "ready";
+    row.lastUsedAt = Math.max(row.lastUsedAt, at);
 
     if (at > now - MINUTE) {
       row.perMinute += tokens;
@@ -186,7 +207,20 @@ export function buildSnapshot(usages: Iterable<Usage>, options: SnapshotOptions)
   if (range === "week") {
     rows.forEach((row, column) => (row.points = periods.map(({ tokens }) => tokens[column] ?? 0)));
   }
+  for (const row of rows) {
+    const reading = plans[row.provider];
+    if (reading) row.plan = toPlan(reading, row.lastUsedAt, now);
+  }
   return { range, loading, includesCacheReads: includeCacheReads, start, end, window, times, rows, periods };
+}
+
+function toPlan({ limits, readAt, problem }: PlanReading, lastUsedAt: number, now: number): Plan {
+  return {
+    limits: sortLimits(limits).map((limit) => renewLimit(limit, now)),
+    isOutdated: readAt !== undefined && lastUsedAt - readAt > OUTDATED_MS,
+    ...(readAt && { readAt }),
+    ...(problem && { problem }),
+  };
 }
 
 export function countTokens(usage: Usage, includeCacheReads: boolean): number {

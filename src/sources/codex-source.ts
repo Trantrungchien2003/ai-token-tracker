@@ -1,6 +1,7 @@
 import { homedir } from "node:os";
 import { join } from "node:path";
 
+import type { CodexLimits } from "../limits/codex-limits.ts";
 import { isEmpty, toCount, type Usage } from "../usage/usage.ts";
 import { asObject, LineLog, parseObject, toTime, type LineParser } from "./line-log.ts";
 import type { LogSource } from "./log-source.ts";
@@ -9,18 +10,20 @@ import type { LogSource } from "./log-source.ts";
  * Codex, both the command line and the ChatGPT extension, writes one rollout file per session to
  * `~/.codex/sessions/<year>/<month>/<day>/`. After every response it adds a `token_count` event, and newer
  * versions a `token_usage_record` before it. Both hold the usage of that response and the running total of
- * the session.
+ * the session. The event also says how much of the plan is used, which goes to `limits`.
  */
-export const codexSource: LogSource = {
-  provider: "chatgpt",
-  app: "Codex",
-  async folders() {
-    const root = process.env.CODEX_HOME || join(homedir(), ".codex");
-    return [join(root, "sessions"), join(root, "archived_sessions")];
-  },
-  isLog: (name) => name.startsWith("rollout-") && name.endsWith(".jsonl"),
-  open: (path) => new LineLog(path, () => new CodexParser()),
-};
+export function createCodexSource(limits: CodexLimits): LogSource {
+  return {
+    provider: "chatgpt",
+    app: "Codex",
+    async folders() {
+      const root = process.env.CODEX_HOME || join(homedir(), ".codex");
+      return [join(root, "sessions"), join(root, "archived_sessions")];
+    },
+    isLog: (name) => name.startsWith("rollout-") && name.endsWith(".jsonl"),
+    open: (path) => new LineLog(path, () => new CodexParser(limits)),
+  };
+}
 
 /** Codex writes a copied history at once, so a longer pause than this means the new session has begun. */
 const COPY_PAUSE_MS = 1500;
@@ -33,12 +36,17 @@ interface Response {
 }
 
 export class CodexParser implements LineParser {
+  private readonly limits: CodexLimits;
   /** The running total of the last response: the same total again is the same response logged twice. */
   private lastTotal: string | undefined;
   private hasRecords = false;
   /** Inside the history of the parent session, which a session forked by an older version starts with. */
   private isCopying = false;
   private previousAt = NaN;
+
+  constructor(limits: CodexLimits) {
+    this.limits = limits;
+  }
 
   parse(line: Buffer): Usage | undefined {
     const mayHaveUsage = line.includes('"token_count"') || line.includes('"token_usage_record"');
@@ -58,6 +66,8 @@ export class CodexParser implements LineParser {
       if (at - this.previousAt > COPY_PAUSE_MS) this.isCopying = false;
       this.previousAt = at;
     }
+    // A copied line has the time of the copy, not the time when its limits were read.
+    if (payload.type === "token_count" && !this.isCopying) this.limits.add(payload.rate_limits, at);
 
     const response = this.readResponse(record.type, payload);
     if (!response || Number.isNaN(at)) return undefined;
