@@ -1,0 +1,444 @@
+/* The colors of the three assistants keep apart for every kind of color vision, on dark and light themes. */
+:root {
+  --chatgpt: #00a888;
+  --claude: #e76624;
+  --gemini: #338ced;
+  --ink: var(--vscode-sideBar-foreground, var(--vscode-foreground));
+  --muted: var(--vscode-descriptionForeground);
+  --surface: var(--vscode-sideBar-background, var(--vscode-editor-background));
+  --hairline: color-mix(in srgb, var(--vscode-foreground) 16%, transparent);
+  --hover: var(--vscode-toolbar-hoverBackground, color-mix(in srgb, var(--vscode-foreground) 10%, transparent));
+}
+
+body.vscode-light,
+body.vscode-high-contrast-light {
+  --chatgpt: #00b894;
+  --claude: #f47230;
+  --gemini: #257de0;
+}
+
+[data-provider="chatgpt"] {
+  color: var(--chatgpt);
+}
+
+[data-provider="claude"] {
+  color: var(--claude);
+}
+
+[data-provider="gemini"] {
+  color: var(--gemini);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+body {
+  color: var(--ink);
+  font: 12px / 16px var(--vscode-font-family);
+}
+
+:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: 1px;
+}
+
+.meter {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  height: 100%;
+  padding: 4px 12px;
+}
+
+/* The row of buttons */
+
+.controls {
+  display: flex;
+  flex: none;
+  justify-content: space-between;
+}
+
+.ranges {
+  display: flex;
+  gap: 2px;
+  margin-left: -6px;
+}
+
+button {
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  height: 22px;
+  padding: 0 6px;
+  white-space: nowrap;
+}
+
+button:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.range[aria-pressed="true"] {
+  background: var(--vscode-toolbar-activeBackground, var(--hover));
+  color: var(--ink);
+}
+
+.short {
+  display: none;
+}
+
+@media (max-width: 249px) {
+  .long {
+    display: none;
+  }
+
+  .short {
+    display: inline;
+  }
+}
+
+.view {
+  margin-right: -4px;
+  padding: 0 3px;
+}
+
+.view svg {
+  display: block;
+  fill: none;
+  height: 16px;
+  stroke: currentColor;
+  width: 16px;
+}
+
+/* The three assistants */
+
+.data {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  position: relative;
+}
+
+.rows {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+}
+
+.row {
+  align-items: center;
+  column-gap: 10px;
+  display: grid;
+  flex: 1;
+  grid-template:
+    "name spark rate" 1fr
+    "total spark change" 1fr / 68px minmax(0, 1fr) 68px;
+  line-height: 13px;
+  max-height: 72px;
+  min-height: 26px;
+  white-space: nowrap;
+}
+
+.name,
+.rate {
+  align-self: end;
+}
+
+.total,
+.change {
+  align-self: start;
+}
+
+.name {
+  grid-area: name;
+}
+
+.key {
+  background: currentColor;
+  border-radius: 2px;
+  display: inline-block;
+  height: 8px;
+  margin-right: 6px;
+  width: 8px;
+}
+
+.rate {
+  grid-area: rate;
+  text-align: right;
+}
+
+.rate strong {
+  font-weight: 600;
+}
+
+.unit,
+.total,
+.change,
+.state {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.total {
+  grid-area: total;
+}
+
+.change {
+  grid-area: change;
+  text-align: right;
+}
+
+.state {
+  display: none;
+}
+
+.without-log {
+  align-items: baseline;
+  flex: none;
+  grid-template: "name state" 18px / auto minmax(0, 1fr);
+  min-height: 0;
+}
+
+.without-log .name {
+  align-self: baseline;
+}
+
+.without-log .state {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.without-log :is(.spark, .rate, .total, .change) {
+  display: none;
+}
+
+/* Charts */
+
+.spark {
+  grid-area: spark;
+  height: 100%;
+  overflow: visible;
+  width: 100%;
+}
+
+.chart {
+  display: none;
+  flex: 1;
+  max-height: 340px;
+  min-height: 0;
+  overflow: visible;
+}
+
+.chart text {
+  fill: var(--muted);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart .hovered-time {
+  fill: var(--ink);
+}
+
+.grid {
+  stroke: var(--hairline);
+}
+
+.line {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.area {
+  fill: currentColor;
+  opacity: 0.1;
+}
+
+.dot {
+  fill: currentColor;
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+
+.column {
+  fill: currentColor;
+}
+
+.crosshair {
+  stroke: var(--muted);
+}
+
+.band {
+  fill: var(--vscode-foreground);
+  opacity: 0.08;
+}
+
+.pointer-area {
+  position: absolute;
+}
+
+.empty {
+  color: var(--muted);
+  left: 0;
+  margin: 0;
+  position: absolute;
+  right: 0;
+  text-align: center;
+  top: 44px;
+}
+
+/* Too narrow for a chart between the numbers: it goes below them. */
+
+@media (max-width: 249px) {
+  [data-layout="compact"] .row:not(.without-log) {
+    grid-template:
+      "name rate" auto
+      "spark spark" minmax(0, 1fr) / 1fr auto;
+  }
+
+  [data-layout="compact"] :is(.total, .change) {
+    display: none;
+  }
+}
+
+/* Room for one chart: the numbers go below it, one line for each assistant. */
+
+[data-layout="tall"] .data {
+  gap: 6px;
+}
+
+[data-layout="tall"] .chart,
+[data-layout="wide"] .chart {
+  display: block;
+}
+
+[data-layout="tall"] .spark,
+[data-layout="wide"] .spark {
+  display: none;
+}
+
+[data-layout="tall"] .rows {
+  flex: none;
+  gap: 2px;
+}
+
+[data-layout="tall"] .row:not(.without-log) {
+  grid-template: "name total rate change" 20px / minmax(0, 1fr) auto 68px 44px;
+  min-height: 0;
+}
+
+[data-layout="tall"] .row > * {
+  align-self: baseline;
+}
+
+@media (max-width: 249px) {
+  [data-layout="tall"] .row:not(.without-log) {
+    grid-template: "name rate" 20px / 1fr auto;
+  }
+
+  [data-layout="tall"] :is(.total, .change) {
+    display: none;
+  }
+}
+
+/* The numbers go beside the chart. */
+
+[data-layout="wide"] .data {
+  flex-direction: row;
+  gap: 24px;
+}
+
+[data-layout="wide"] .chart {
+  max-height: none;
+  min-width: 0;
+}
+
+[data-layout="wide"] .rows {
+  flex: 0 0 220px;
+  justify-content: center;
+}
+
+[data-layout="wide"] .row:not(.without-log) {
+  grid-template:
+    "name rate" 1fr
+    "total change" 1fr / 1fr 1fr;
+  max-height: 44px;
+}
+
+/* The table */
+
+.tables {
+  flex: 1;
+  margin: 0 -12px;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 6px 0 12px;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+}
+
+table {
+  border-collapse: collapse;
+  font-size: 11px;
+  width: 100%;
+}
+
+caption {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 0;
+  text-align: left;
+}
+
+th,
+td {
+  border-bottom: 1px solid var(--hairline);
+  font-weight: normal;
+  padding: 2px 0 2px 6px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+th:first-child,
+td:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+thead th {
+  color: var(--muted);
+}
+
+td {
+  font-variant-numeric: tabular-nums;
+}
+
+.zero {
+  color: var(--muted);
+}
+
+.note {
+  color: var(--muted);
+  font-size: 11px;
+  margin: 4px 0 10px;
+}

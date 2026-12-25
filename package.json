@@ -1,0 +1,113 @@
+{
+  "name": "ai-token-meter",
+  "displayName": "Token AI",
+  "description": "Xem token của ChatGPT (Codex), Claude và Gemini chạy lên xuống ngay trong thanh bên, ở mọi dự án.",
+  "version": "1.0.0",
+  "publisher": "local",
+  "private": true,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Trantrungchien2003/ai-token-tracker.git"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Visualization",
+    "Other"
+  ],
+  "keywords": [
+    "token",
+    "codex",
+    "claude",
+    "gemini",
+    "antigravity"
+  ],
+  "icon": "media/icon.png",
+  "main": "./dist/extension.js",
+  "extensionKind": [
+    "ui"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    },
+    "virtualWorkspaces": true
+  },
+  "contributes": {
+    "views": {
+      "explorer": [
+        {
+          "type": "webview",
+          "id": "aiTokenMeter.explorer",
+          "name": "Token AI",
+          "contextualTitle": "Token AI",
+          "icon": "media/meter.svg"
+        }
+      ],
+      "test": [
+        {
+          "type": "webview",
+          "id": "aiTokenMeter.csharpTools",
+          "name": "Token AI",
+          "contextualTitle": "Token AI",
+          "icon": "media/meter.svg",
+          "when": "aiTokenMeter.isInCsharpTools"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "aiTokenMeter.show",
+        "title": "Mở bảng token",
+        "category": "Token AI"
+      },
+      {
+        "command": "aiTokenMeter.checkSources",
+        "title": "Kiểm tra nguồn log",
+        "category": "Token AI"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "aiTokenMeter.checkSources",
+          "when": "view =~ /^aiTokenMeter\\./",
+          "group": "1_sources"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Token AI",
+      "properties": {
+        "aiTokenMeter.includeCacheReads": {
+          "type": "boolean",
+          "default": false,
+          "description": "Tính cả token đọc lại từ cache. Mặc định tắt: mỗi lượt trả lời đều đọc lại gần như cả cuộc trò chuyện từ cache, nên số này lớn gấp nhiều lần token mới."
+        },
+        "aiTokenMeter.showInStatusBar": {
+          "type": "boolean",
+          "default": true,
+          "description": "Hiện tổng token của ba AI ở thanh trạng thái dưới cùng."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node esbuild.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test --disable-warning=ExperimentalWarning test/*.test.ts",
+    "package": "npm run typecheck && npm test && npm run build && vsce package --no-dependencies --out ai-token-meter.vsix"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/vscode": "^1.90.0",
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.1.2"
+  }
+}

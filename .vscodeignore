@@ -1,0 +1,7 @@
+**
+!dist/**
+!media/icon.png
+!media/meter.svg
+!README.md
+!LICENSE
+!package.json
